@@ -1,0 +1,28 @@
+:root { --bg:#0f172a; --card:#111827; --muted:#9ca3af; --text:#e5e7eb; --accent:#22c55e; --danger:#ef4444; --shadow: rgba(0,0,0,.3); }
+*{box-sizing:border-box} html,body,#root{height:100%} body{margin:0;background:#0b1220;color:var(--text);font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
+a{color:#60a5fa}
+h1,h2,h3,h4{margin:.2rem 0}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+.card{background:var(--card);border:1px solid #1f2937;padding:1rem;border-radius:16px;box-shadow:0 10px 20px var(--shadow);}
+.card.narrow{max-width:420px;margin:5vh auto}
+.form{display:flex;flex-direction:column;gap:.6rem}
+.form input,.form select{padding:.6rem;border-radius:10px;border:1px solid #374151;background:#0b1220;color:var(--text)}
+.primary{background:var(--accent);color:#052e11;border:none;padding:.6rem 1rem;border-radius:12px;font-weight:700;cursor:pointer}
+button{padding:.5rem 1rem;border-radius:10px;border:1px solid #374151;background:#0b1220;color:var(--text);cursor:pointer}
+button.active{border-color:var(--accent)}
+button.danger{border-color:var(--danger);color:#fecaca}
+.error{color:#fecaca;background:#7f1d1d;border:1px solid #b91c1c;padding:.4rem;border-radius:8px}
+.success{color:#052e11;background:#bbf7d0;border:1px solid #86efac;padding:.4rem;border-radius:8px;margin-top:.6rem}
+.tabs{display:flex;gap:.5rem;margin:1rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}
+.stack{display:flex;flex-direction:column;gap:1rem}
+.row{display:flex;gap:1rem;align-items:center}
+.badge{background:#1f2937;padding:.3rem .6rem;border-radius:999px;border:1px solid #374151}
+.layout{display:grid;grid-template-columns:260px 1fr;gap:1rem;padding:1rem;min-height:100vh}
+aside{background:#0b1220;border-right:1px solid #1f2937;padding:1rem;border-radius:0 16px 16px 0}
+aside nav{display:flex;flex-direction:column;gap:.5rem;margin-top:1rem}
+.user{display:flex;gap:.6rem;align-items:center}
+.avatar{width:40px;height:40px;border-radius:999px;background:#1f2937;display:flex;align-items:center;justify-content:center}
+.avatar.small{width:28px;height:28px;font-size:.9rem}
+.video iframe{width:100%;height:320px;border:none;border-radius:12px}
+.post-head{display:flex;gap:.6rem;align-items:center;margin-bottom:.4rem}

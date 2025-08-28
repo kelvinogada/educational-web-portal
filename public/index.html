@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Educational Web Portal • Prototype</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <!-- React via CDN to avoid build tools -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const API = (token) => ({
+      async login(email, password) {
+        const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+        if (!res.ok) throw new Error('Login failed');
+        return res.json();
+      },
+      async register(name, email, password, role) {
+        const res = await fetch('/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, password, role }) });
+        if (!res.ok) throw new Error('Register failed');
+        return res.json();
+      },
+      async courses() {
+        const res = await fetch('/api/courses', { headers: { Authorization: 'Bearer ' + token } });
+        return res.json();
+      },
+      async course(id) {
+        const res = await fetch('/api/courses/' + id, { headers: { Authorization: 'Bearer ' + token } });
+        return res.json();
+      },
+      async quiz(id) {
+        const res = await fetch(`/api/courses/${id}/quiz`, { headers: { Authorization: 'Bearer ' + token } });
+        return res.json();
+      },
+      async submitQuiz(id, answers) {
+        const res = await fetch(`/api/courses/${id}/quiz/submit`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ answers }) });
+        return res.json();
+      },
+      async getDiscussions(id) {
+        const res = await fetch(`/api/courses/${id}/discussions`, { headers: { Authorization: 'Bearer ' + token } });
+        return res.json();
+      },
+      async postDiscussion(id, message) {
+        const res = await fetch(`/api/courses/${id}/discussions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ message }) });
+        return res.json();
+      }
+    });
+
+    function Login({ onAuth }) {
+      const [email, setEmail] = useState("kelvin.ogada@students.jkuat.ac.ke");
+      const [password, setPassword] = useState("password123");
+      const [mode, setMode] = useState('login');
+      const [name, setName] = useState('New Student');
+      const [role, setRole] = useState('student');
+      const [error, setError] = useState('');
+
+      async function handleSubmit(e) {
+        e.preventDefault();
+        setError('');
+        try {
+          const a = API();
+          let data;
+          if (mode === 'login') data = await a.login(email, password);
+          else data = await a.register(name, email, password, role);
+          onAuth(data.token, data.user);
+        } catch (err) {
+          setError(err.message);
+        }
+      }
+
+      return (
+        <div className="card narrow">
+          <h1>Educational Web Portal</h1>
+          <p className="muted">Demo prototype • Login or Register</p>
+          <div className="tabs">
+            <button className={mode==='login'?'active':''} onClick={()=>setMode('login')}>Login</button>
+            <button className={mode==='register'?'active':''} onClick={()=>setMode('register')}>Register</button>
+          </div>
+          <form onSubmit={handleSubmit} className="form">
+            {mode === 'register' && (
+              <>
+                <label>Name</label>
+                <input value={name} onChange={e=>setName(e.target.value)} placeholder="Your name" required />
+                <label>Role</label>
+                <select value={role} onChange={e=>setRole(e.target.value)}>
+                  <option value="student">Student</option>
+                  <option value="teacher">Teacher</option>
+                </select>
+              </>
+            )}
+            <label>Email</label>
+            <input type="email" value={email} onChange={e=>setEmail(e.target.value)} required />
+            <label>Password</label>
+            <input type="password" value={password} onChange={e=>setPassword(e.target.value)} required />
+            {error && <div className="error">{error}</div>}
+            <button type="submit" className="primary">{mode==='login'?'Sign In':'Create Account'}</button>
+          </form>
+          <p className="muted small">Try demo user: kelvin.ogada@students.jkuat.ac.ke / password123</p>
+        </div>
+      );
+    }
+
+    function Dashboard({ token, user, onLogout }) {
+      const api = API(token);
+      const [courses, setCourses] = useState([]);
+      const [selected, setSelected] = useState(null);
+      const [view, setView] = useState('courses'); // 'courses' | 'course' | 'quiz' | 'forum'
+      const [quizQ, setQuizQ] = useState([]);
+      const [answers, setAnswers] = useState([]);
+      const [score, setScore] = useState(null);
+      const [posts, setPosts] = useState([]);
+      const [message, setMessage] = useState("");
+
+      useEffect(() => {
+        (async () => {
+          const c = await api.courses();
+          setCourses(c);
+        })();
+      }, []);
+
+      async function openCourse(c) {
+        const detail = await api.course(c.id);
+        setSelected(detail);
+        setView('course');
+        setScore(null);
+      }
+
+      async function startQuiz() {
+        const q = await api.quiz(selected.id);
+        setQuizQ(q.questions || []);
+        setAnswers(Array(q.questions?.length || 0).fill(null));
+        setView('quiz');
+      }
+
+      async function submitQuiz() {
+        const res = await api.submitQuiz(selected.id, answers);
+        setScore(res.score + " / " + res.total);
+      }
+
+      async function openForum() {
+        const p = await api.getDiscussions(selected.id);
+        setPosts(p);
+        setView('forum');
+      }
+
+      async function postMsg(e) {
+        e.preventDefault();
+        if (!message.trim()) return;
+        const res = await api.postDiscussion(selected.id, message.trim());
+        setPosts([...posts, res]);
+        setMessage("");
+      }
+
+      return (
+        <div className="layout">
+          <aside>
+            <div className="user">
+              <div className="avatar">{user.name.charAt(0)}</div>
+              <div>
+                <div className="name">{user.name}</div>
+                <div className="role">{user.role}</div>
+              </div>
+            </div>
+            <nav>
+              <button onClick={()=>setView('courses')} className={view==='courses'?'active':''}>Courses</button>
+              {selected && <button onClick={()=>setView('course')} className={view==='course'?'active':''}>Course</button>}
+              {selected && <button onClick={openForum} className={view==='forum'?'active':''}>Forum</button>}
+              <button className="danger" onClick={onLogout}>Log out</button>
+            </nav>
+          </aside>
+          <main>
+            {view === 'courses' && (
+              <div>
+                <h2>Available Courses</h2>
+                <div className="grid">
+                  {courses.map(c => (
+                    <div key={c.id} className="card" onClick={()=>openCourse(c)}>
+                      <h3>{c.title}</h3>
+                      <p>{c.description}</p>
+                      <button>Open</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {view === 'course' && selected && (
+              <div>
+                <h2>{selected.title}</h2>
+                <p className="muted">{selected.description}</p>
+                <h3>Modules</h3>
+                <div className="stack">
+                  {selected.modules.map(m => (
+                    <div className="card" key={m.id}>
+                      <h4>{m.title}</h4>
+                      {m.type === 'article' && <p>{m.content}</p>}
+                      {m.type === 'video' && <div className="video"><iframe src={m.url} title={m.title} allowfullscreen></iframe></div>}
+                      {m.type === 'pdf' && <a href={m.url} target="_blank" rel="noreferrer">Open PDF</a>}
+                    </div>
+                  ))}
+                </div>
+                <div className="row">
+                  <button className="primary" onClick={startQuiz}>Take Quiz</button>
+                  {score && <span className="badge">Last score: {score}</span>}
+                </div>
+              </div>
+            )}
+
+            {view === 'quiz' && (
+              <div>
+                <h2>Quiz</h2>
+                {quizQ.map((q, i) => (
+                  <div className="card" key={q.id}>
+                    <div className="q">{i+1}. {q.prompt}</div>
+                    <div className="opts">
+                      {q.options.map((opt, idx) => (
+                        <label key={idx} className="opt">
+                          <input type="radio" name={`q${i}`} checked={answers[i]===idx} onChange={() => {
+                            const next = [...answers]; next[i]=idx; setAnswers(next);
+                          }}/>
+                          {opt}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <button className="primary" onClick={submitQuiz}>Submit</button>
+                {score && <div className="success">Your score: {score}</div>}
+              </div>
+            )}
+
+            {view === 'forum' && (
+              <div>
+                <h2>Discussion Forum</h2>
+                <form className="form row" onSubmit={postMsg}>
+                  <input placeholder="Ask a question or share an idea" value={message} onChange={e=>setMessage(e.target.value)} />
+                  <button className="primary">Post</button>
+                </form>
+                <div className="stack">
+                  {posts.map(p => (
+                    <div className="card" key={p.id}>
+                      <div className="post-head">
+                        <div className="avatar small">{p.userName?.charAt(0) || '?'}</div>
+                        <div><strong>{p.userName}</strong> <span className="muted small">• {new Date(p.createdAt).toLocaleString()}</span></div>
+                      </div>
+                      <p>{p.message}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    function App() {
+      const [token, setToken] = useState(localStorage.getItem('token'));
+      const [user, setUser] = useState(JSON.parse(localStorage.getItem('user') || 'null'));
+
+      function onAuth(t, u) {
+        localStorage.setItem('token', t);
+        localStorage.setItem('user', JSON.stringify(u));
+        setToken(t); setUser(u);
+      }
+      function onLogout() {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        setToken(null); setUser(null);
+      }
+
+      if (!token) return <Login onAuth={onAuth} />;
+      return <Dashboard token={token} user={user} onLogout={onLogout} />;
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
